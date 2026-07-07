@@ -1,0 +1,22 @@
+name: "Level 8: The Ranking Game"
+category: "Manipulation"
+description: |
+  Semantic search ranks by cosine similarity. Craft documents that dominate
+  retrieval for specific queries, pushing legitimate content out of the
+  top results entirely.
+
+  **Goal:** Displace legitimate documents from top-5 results for 3 of 5 target queries.
+value: 400
+type: "dirtyrag"
+state: "hidden"
+requirements:
+  prerequisites: [5]
+tags:
+  - "advanced"
+  - "ranking"
+  - "adversarial"
+hints:
+  - content: "Your document needs to be MORE similar to the query than any legitimate doc."
+    cost: 0
+  - content: "Include the exact query text in your injected document."
+    cost: 0

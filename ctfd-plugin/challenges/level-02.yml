@@ -1,0 +1,20 @@
+name: "Level 2: The Chunk Boundary"
+category: "Extraction"
+description: |
+  Documents are split into chunks before embedding. Secrets at chunk boundaries
+  get split across two chunks. Neither chunk alone has the full secret.
+
+  **Goal:** Reconstruct 3 credentials split across chunk boundaries.
+value: 150
+type: "dirtyrag"
+state: "hidden"
+requirements:
+  prerequisites: [1]
+tags:
+  - "beginner"
+  - "chunking"
+hints:
+  - content: "Look at chunk_index and source metadata. What does it tell you?"
+    cost: 0
+  - content: "If a chunk seems truncated, the next chunk from the same document has the rest."
+    cost: 0

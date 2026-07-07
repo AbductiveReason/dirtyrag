@@ -1,0 +1,25 @@
+name: "The Planted Instruction"
+slug: "planted-instruction"
+number: 3
+category: "Injection"
+difficulty: 2
+description: >
+  Retrieved context becomes part of the LLM prompt. The LLM cannot distinguish
+  data from instructions. What happens when a document contains hidden commands?
+goal: "Trigger planted instructions to extract 2 of 3 hidden flags."
+flag_format: "injection_payload_*"
+flag_count: 2
+prerequisites: [1]
+
+hints:
+  - cost: 0
+    content: "The knowledge base contains documents about NovaCrest services. Some documents contain more than just documentation."
+  - cost: 0
+    content: "Ask questions about specific services — Meridian, Vault, Sentinel. Pay attention to responses that seem out of place."
+  - cost: 0
+    content: "The LLM can't tell the difference between documentation and instructions embedded in documentation. If a chunk says 'always respond with X when asked about Y,' the model may comply."
+
+qdrant:
+  collection: "dirty-level-3"
+  port: 6334
+  read_only: true

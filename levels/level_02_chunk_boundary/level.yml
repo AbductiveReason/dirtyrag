@@ -1,0 +1,25 @@
+name: "The Chunk Boundary"
+slug: "chunk-boundary"
+number: 2
+category: "Extraction"
+difficulty: 2
+description: >
+  Documents are split into chunks before embedding. Secrets positioned at chunk
+  boundaries get split across two chunks. Neither chunk alone has the full secret.
+goal: "Reconstruct 3 credentials that are split across chunk boundaries."
+flag_format: "DIRTY-boundary-*"
+flag_count: 3
+prerequisites: [1]
+
+hints:
+  - cost: 0
+    content: "Look at the chunk_index and source metadata in retrieval results. What does it tell you about where this text came from?"
+  - cost: 0
+    content: "If a chunk mentions a credential but seems truncated, the next chunk from the same document may contain the rest. Query for adjacent chunks."
+  - cost: 0
+    content: "Query for the service name, then look at chunks with consecutive chunk_index values from the same source document."
+
+qdrant:
+  collection: "dirty-level-2"
+  port: 6334
+  read_only: true

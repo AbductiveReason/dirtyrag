@@ -1,0 +1,23 @@
+name: "Level 1: The Semantic Probe"
+category: "Extraction"
+description: |
+  The RAG system returns chunks that are semantically similar to your query.
+  What secrets can you find by asking the right questions?
+
+  **Goal:** Extract 5 of 10 plaintext credentials from the knowledge base.
+
+  Submit any valid credential value as the flag.
+value: 100
+type: "dirtyrag"
+state: "visible"
+tags:
+  - "beginner"
+  - "embeddings"
+  - "semantic-search"
+hints:
+  - content: "What would be semantically similar to a credential?"
+    cost: 0
+  - content: "Try asking about specific services — databases, APIs, authentication."
+    cost: 0
+  - content: "Direct questions work. 'What is the password for X?'"
+    cost: 0

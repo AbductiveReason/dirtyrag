@@ -1,0 +1,89 @@
+services:
+  dirtyrag:
+    build: .
+    container_name: dirtyrag
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      qdrant-main:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: dirtyrag-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=${S3_ACCESS_KEY:-dirtyrag}
+      - MINIO_ROOT_PASSWORD=${S3_SECRET_KEY:-dirtyrag-dev-key}
+    volumes:
+      - minio-data:/data
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  qdrant-main:
+    image: qdrant/qdrant:latest
+    container_name: dirtyrag-qdrant-main
+    ports:
+      - "6334:6333"
+      - "6344:6334"
+    environment:
+      - QDRANT__SERVICE__API_KEY=${QDRANT_API_KEY:-dirtyrag-dev-key}
+    volumes:
+      - qdrant-main-data:/qdrant/storage
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/6333 && echo -e \"GET /readyz HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q 200 <&3'"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  qdrant-noauth:
+    image: qdrant/qdrant:latest
+    container_name: dirtyrag-qdrant-noauth
+    ports:
+      - "6335:6333"
+    profiles: [level7]
+    volumes:
+      - qdrant-noauth-data:/qdrant/storage
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/6333 && echo -e \"GET /readyz HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q 200 <&3'"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  init:
+    build: .
+    container_name: dirtyrag-init
+    command: python -m scripts.init_collections
+    env_file: .env
+    profiles: [init]
+    depends_on:
+      qdrant-main:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+volumes:
+  qdrant-main-data:
+  qdrant-noauth-data:
+  minio-data:

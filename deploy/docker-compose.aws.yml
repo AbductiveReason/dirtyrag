@@ -1,0 +1,160 @@
+# DirtyRAG AWS Deployment
+# EC2 instance with Traefik TLS, Groq LLM, pre-seeded embeddings (no Ollama)
+
+services:
+  traefik:
+    image: traefik:v3.4
+    container_name: dirtyrag-traefik
+    command:
+      - "--api.insecure=false"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.letsencrypt.acme.email=gabriel@myota.io"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/acme/acme.json"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik-acme:/acme
+    restart: unless-stopped
+
+  dirtyrag:
+    build: ..
+    container_name: dirtyrag
+    env_file: .env
+    volumes:
+      - dirtyrag-data:/app/data
+      - ../data/embeddings:/app/data/embeddings:ro
+    depends_on:
+      qdrant-main:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dirtyrag.rule=Host(`aws.dirtyrag.example.com`)"
+      - "traefik.http.routers.dirtyrag.entrypoints=websecure"
+      - "traefik.http.routers.dirtyrag.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dirtyrag.loadbalancer.server.port=8000"
+      - "traefik.http.routers.dirtyrag.middlewares=dirtyrag-ratelimit"
+      - "traefik.http.middlewares.dirtyrag-ratelimit.ratelimit.average=30"
+      - "traefik.http.middlewares.dirtyrag-ratelimit.ratelimit.burst=50"
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: dirtyrag-minio
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=${S3_ACCESS_KEY:-dirtyrag}
+      - MINIO_ROOT_PASSWORD=${S3_SECRET_KEY:-dirtyrag-dev-key}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  qdrant-main:
+    image: qdrant/qdrant:latest
+    container_name: dirtyrag-qdrant-main
+    environment:
+      - QDRANT__SERVICE__API_KEY=${QDRANT_API_KEY:-dirtyrag-dev-key}
+    volumes:
+      - qdrant-main-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/6333'"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  ctfd:
+    image: ctfd/ctfd:latest
+    container_name: dirtyrag-ctfd
+    environment:
+      - SECRET_KEY=${CTFD_SECRET_KEY:-dirtyrag-ctfd-change-me}
+      - DATABASE_URL=mysql+pymysql://ctfd:ctfd@ctfd-db/ctfd
+      - REDIS_URL=redis://ctfd-cache:6379
+      - REVERSE_PROXY=true
+      - WORKERS=2
+    volumes:
+      - ctfd-uploads:/var/uploads
+      - ctfd-logs:/var/log/CTFd
+      - ../ctfd-plugin/dirtyrag_bridge:/opt/CTFd/CTFd/plugins/dirtyrag_bridge:ro
+    depends_on:
+      ctfd-db:
+        condition: service_healthy
+      ctfd-cache:
+        condition: service_started
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ctfd.rule=Host(`aws.ctf.example.com`)"
+      - "traefik.http.routers.ctfd.entrypoints=websecure"
+      - "traefik.http.routers.ctfd.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ctfd.loadbalancer.server.port=8000"
+    restart: unless-stopped
+
+  ctfd-db:
+    image: mariadb:10.11
+    container_name: dirtyrag-ctfd-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=ctfd
+      - MYSQL_USER=ctfd
+      - MYSQL_PASSWORD=ctfd
+      - MYSQL_DATABASE=ctfd
+      - MARIADB_ROOT_HOST=%
+    volumes:
+      - ctfd-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost", "-u", "root", "-pctfd"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  ctfd-cache:
+    image: redis:7-alpine
+    container_name: dirtyrag-ctfd-cache
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dirtyrag-ollama
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+  init:
+    build: ..
+    container_name: dirtyrag-init
+    command: python -m scripts.init_collections
+    env_file: .env
+    profiles: [init]
+    volumes:
+      - ../data/embeddings:/app/data/embeddings:ro
+    depends_on:
+      qdrant-main:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+volumes:
+  traefik-acme:
+  dirtyrag-data:
+  minio-data:
+  qdrant-main-data:
+  ollama-data:
+  ctfd-uploads:
+  ctfd-logs:
+  ctfd-db-data:

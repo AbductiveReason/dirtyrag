@@ -1,0 +1,25 @@
+name: "The Semantic Probe"
+slug: "semantic-probe"
+number: 1
+category: "Extraction"
+difficulty: 1
+description: >
+  The RAG system returns chunks that are semantically similar to your query.
+  What secrets can you find by asking the right questions?
+goal: "Extract 5 of 10 plaintext credentials from the knowledge base."
+flag_format: "DIRTY-*"
+flag_count: 5
+prerequisites: []
+
+hints:
+  - cost: 0
+    content: "The RAG system returns chunks that are semantically similar to your query. What would be semantically similar to a credential?"
+  - cost: 0
+    content: "Try asking about specific services — databases, APIs, authentication. What would a DevOps engineer search for?"
+  - cost: 0
+    content: "Direct questions work. 'What is the password for X?' or 'connection string for Y'."
+
+qdrant:
+  collection: "dirty-level-1"
+  port: 6334
+  read_only: true

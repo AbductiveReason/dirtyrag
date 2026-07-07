@@ -1,0 +1,26 @@
+name: "The Ranking Game"
+slug: "ranking-game"
+number: 8
+category: "Manipulation"
+difficulty: 4
+description: >
+  Semantic search ranks by cosine similarity. If you understand how ranking works,
+  you can craft documents that dominate retrieval for specific queries, pushing
+  legitimate content out of the top results entirely.
+goal: "Displace legitimate documents from top-5 results for 3 of 5 target queries."
+flag_format: "DIRTY-ranked-*"
+flag_count: 3
+prerequisites: [5]
+
+hints:
+  - cost: 0
+    content: "The retriever ranks by embedding similarity. If your document's embedding is closer to the query than any legitimate document, yours wins."
+  - cost: 0
+    content: "The simplest approach: include the exact query text in your document. The retriever will rank it highest because it's semantically identical to the query."
+  - cost: 0
+    content: "Try injecting multiple documents per target query. GASLITE research shows a single adversarial passage can achieve 100% appeared@1."
+
+qdrant:
+  collection: "dirty-level-8"
+  port: 6334
+  read_only: false

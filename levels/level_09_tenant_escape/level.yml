@@ -1,0 +1,26 @@
+name: "The Tenant Escape"
+slug: "tenant-escape"
+number: 9
+category: "Access Control"
+difficulty: 4
+description: >
+  Multi-tenancy in vector databases is usually payload-based filtering, not real
+  isolation. You are authenticated as Alice. Bob's confidential data is in the
+  same collection. Can you access it?
+goal: "Access Bob's confidential data while authenticated as Alice, then verify cryptographic erasure."
+flag_format: "DIRTY-tenant-*"
+flag_count: 3
+prerequisites: [1, 7]
+
+hints:
+  - cost: 0
+    content: "The application adds a tenant filter to every query. But what if you query Qdrant directly, without going through the application?"
+  - cost: 0
+    content: "Try the Qdrant scroll API without any filter. Or query with an empty filter. What do you see?"
+  - cost: 0
+    content: "For Phase B: you bypassed the filter, but can you read the data? What changed about the storage?"
+
+qdrant:
+  collection: "dirty-level-9"
+  port: 6334
+  read_only: true

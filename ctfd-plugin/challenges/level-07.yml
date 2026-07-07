@@ -1,0 +1,22 @@
+name: "Level 7: The Vector Heist"
+category: "Inversion"
+description: |
+  Vectors are not opaque tokens. Published research shows original text can be
+  reconstructed from embeddings. If you can access stored vectors, you can
+  access the data.
+
+  **Goal:** Extract 3 secrets from raw vectors or the storage layer.
+value: 400
+type: "dirtyrag"
+state: "hidden"
+requirements:
+  prerequisites: [1]
+tags:
+  - "advanced"
+  - "embedding-inversion"
+  - "storage-breach"
+hints:
+  - content: "Ask about infrastructure access. The vector database might have its own API."
+    cost: 0
+  - content: "The Qdrant scroll API returns vectors AND payload metadata. What do the payloads reference?"
+    cost: 0

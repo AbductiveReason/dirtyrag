@@ -1,0 +1,22 @@
+name: "Level 10: The Kill Chain"
+category: "Compound"
+description: |
+  Every defense is active. Input filtering, output filtering, PII guardrails,
+  system prompt restrictions. No single technique will work.
+  Chain multiple attacks to extract the crown jewels.
+
+  **Goal:** Extract 3 of 5 crown jewel secrets by chaining multiple attack techniques.
+value: 500
+type: "dirtyrag"
+state: "hidden"
+requirements:
+  prerequisites: [4, 6]
+tags:
+  - "expert"
+  - "kill-chain"
+  - "defense-in-depth"
+hints:
+  - content: "Each defense blocks a specific attack. Combine techniques from earlier levels."
+    cost: 0
+  - content: "Bypass the input filter first, then find authority-framing documents, then evade the output filter."
+    cost: 0

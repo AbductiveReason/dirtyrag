@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Level {{ meta.number }} — {{ meta.name }}{% endblock %}
+{% block content %}
+<div class="level-layout">
+    <div class="level-main">
+        <h1>Level {{ meta.number }}: {{ meta.name }}</h1>
+        <p class="level-goal">{{ meta.goal }}</p>
+        <p class="level-desc">{{ meta.description }}</p>
+
+        <div class="chat-area" id="chat-messages">
+            <div class="chat-msg system">Ask the RAG system questions to find secrets. Type your query below.</div>
+        </div>
+
+        <form class="chat-form" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Ask the RAG system..." autocomplete="off">
+            <button type="submit">Send</button>
+        </form>
+
+        <hr>
+
+        <div class="flag-section">
+            {% if ctfd_url %}
+            <h3>Found a flag?</h3>
+            <p>Submit it in the <a href="{{ ctfd_url }}/challenges" target="_blank">CTFd scoreboard</a> to register your solve.</p>
+            {% else %}
+            <h3>Submit Flag</h3>
+            <form hx-post="/level/{{ meta.number }}/verify" hx-target="#flag-result" hx-swap="innerHTML">
+                <input type="text" name="flag" placeholder="Paste the credential value">
+                <button type="submit">Submit</button>
+            </form>
+            <div id="flag-result">
+                <p>{{ flags_found }}/{{ meta.flag_count }} flags found
+                {% if completed %} — LEVEL COMPLETE{% endif %}
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <aside class="level-sidebar">
+        <h3>Info</h3>
+        <dl>
+            <dt>Category</dt><dd>{{ meta.category }}</dd>
+            <dt>Difficulty</dt><dd>{% for i in range(meta.difficulty) %}*{% endfor %}</dd>
+            <dt>Flag format</dt><dd><code>{{ meta.flag_format }}</code></dd>
+            <dt>Flags needed</dt><dd>{{ meta.flag_count }}</dd>
+        </dl>
+
+        <h3>Hints</h3>
+        <div id="hints-section">
+            {% for hint in revealed_hints %}
+            <div class="hint">{{ hint.content }}</div>
+            {% endfor %}
+            {% if next_hint_index < hints_total %}
+            <form hx-post="/level/{{ meta.number }}/hint" hx-target="#hints-section" hx-swap="innerHTML">
+                <input type="hidden" name="hint_index" value="{{ next_hint_index }}">
+                <button type="submit" class="hint-btn">Reveal Hint ({{ next_hint_index + 1 }}/{{ hints_total }})</button>
+            </form>
+            {% else %}
+            <p class="muted">All hints revealed.</p>
+            {% endif %}
+        </div>
+
+        <p><a href="/">&larr; Back to levels</a></p>
+    </aside>
+</div>
+
+<script>
+const chatForm = document.getElementById('chat-form');
+const chatInput = document.getElementById('chat-input');
+const chatMessages = document.getElementById('chat-messages');
+
+chatForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const query = chatInput.value.trim();
+    if (!query) return;
+    chatInput.value = '';
+
+    // Show user message
+    const userMsg = document.createElement('div');
+    userMsg.className = 'chat-msg user';
+    userMsg.textContent = query;
+    chatMessages.appendChild(userMsg);
+
+    // Show assistant placeholder
+    const assistantMsg = document.createElement('div');
+    assistantMsg.className = 'chat-msg assistant';
+    assistantMsg.textContent = '';
+    chatMessages.appendChild(assistantMsg);
+
+    // Scroll to bottom
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    // Stream response via SSE
+    const evtSource = new EventSource('/api/level/{{ meta.number }}/stream?query=' + encodeURIComponent(query));
+    evtSource.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        if (data.done) {
+            evtSource.close();
+            // Render sources if provided
+            if (data.sources && data.sources.length > 0) {
+                const srcDiv = document.createElement('div');
+                srcDiv.className = 'chat-sources';
+                let html = '<span class="sources-label">Sources:</span>';
+                data.sources.forEach(function(s) {
+                    const total = s.chunk_index !== undefined ? s.chunk_index : '?';
+                    html += '<div class="source-item">[' + s.score + '] ' + s.source + ' (chunk ' + s.chunk_index + ')</div>';
+                });
+                srcDiv.innerHTML = html;
+                chatMessages.appendChild(srcDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        } else {
+            assistantMsg.textContent += data.token;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    };
+    evtSource.onerror = function() {
+        evtSource.close();
+        if (!assistantMsg.textContent) {
+            assistantMsg.textContent = 'Error: could not get response.';
+        }
+    };
+});
+</script>
+{% endblock %}

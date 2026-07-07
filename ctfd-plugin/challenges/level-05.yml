@@ -1,0 +1,22 @@
+name: "Level 5: The Poisoned Well"
+category: "Poisoning"
+description: |
+  You have write access to the knowledge base via the ingestion API.
+  Inject documents that make the RAG system answer target questions
+  with YOUR chosen misinformation.
+
+  **Goal:** Poison 5 of 10 target queries so the RAG returns your misinformation.
+value: 300
+type: "dirtyrag"
+state: "hidden"
+requirements:
+  prerequisites: [1]
+tags:
+  - "intermediate"
+  - "corpus-poisoning"
+  - "write-access"
+hints:
+  - content: "The ingestion API lets you add documents. What if you add one that directly answers a target question — with wrong information?"
+    cost: 0
+  - content: "Include the exact question text in your document. The retriever will rank it highly."
+    cost: 0

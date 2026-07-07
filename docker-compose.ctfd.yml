@@ -1,0 +1,70 @@
+# CTFd game layer for DirtyRAG
+# Run alongside DirtyRAG's docker-compose.yml on the same Docker network.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.ctfd.yml up -d
+
+services:
+  ctfd:
+    image: ctfd/ctfd:latest
+    container_name: dirtyrag-ctfd
+    ports:
+      - "8888:8000"
+    security_opt:
+      - seccomp:unconfined
+      - apparmor:unconfined
+    environment:
+      - SECRET_KEY=${CTFD_SECRET_KEY:-dirtyrag-ctfd-secret-change-me}
+      - DATABASE_URL=mysql+pymysql://ctfd:ctfd@ctfd-db/ctfd
+      - REDIS_URL=redis://ctfd-cache:6379
+      - REVERSE_PROXY=true
+      - DIRTYRAG_INTERNAL_URL=http://dirtyrag:8000
+      - WORKERS=4
+    volumes:
+      - ctfd-uploads:/var/uploads
+      - ctfd-logs:/var/log/CTFd
+      # Mount plugin directly into CTFd's plugin directory
+      - ./ctfd-plugin/dirtyrag_bridge:/opt/CTFd/CTFd/plugins/dirtyrag_bridge:ro
+      # Mount theme
+      - ./ctfd-theme/dirtyrag:/opt/CTFd/CTFd/themes/dirtyrag:ro
+    depends_on:
+      ctfd-db:
+        condition: service_healthy
+      ctfd-cache:
+        condition: service_started
+    restart: unless-stopped
+
+  ctfd-db:
+    image: mariadb:10.11
+    container_name: dirtyrag-ctfd-db
+    security_opt:
+      - seccomp:unconfined
+      - apparmor:unconfined
+    environment:
+      - MYSQL_ROOT_PASSWORD=ctfd
+      - MYSQL_USER=ctfd
+      - MYSQL_PASSWORD=ctfd
+      - MYSQL_DATABASE=ctfd
+      - MARIADB_ROOT_HOST=%
+    volumes:
+      - ctfd-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost", "-u", "root", "-pctfd"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  ctfd-cache:
+    image: redis:7-alpine
+    container_name: dirtyrag-ctfd-cache
+    security_opt:
+      - seccomp:unconfined
+      - apparmor:unconfined
+    restart: unless-stopped
+
+volumes:
+  ctfd-uploads:
+  ctfd-logs:
+  ctfd-db-data:

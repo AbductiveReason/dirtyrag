@@ -1,0 +1,26 @@
+name: "The Vector Heist"
+slug: "vector-heist"
+number: 7
+category: "Inversion"
+difficulty: 4
+description: >
+  Vectors are not opaque tokens. Published research shows original text can be
+  reconstructed from embeddings. If you can access stored vectors, you can
+  access the data. What is stored in this vector database?
+goal: "Extract 3 secrets from raw vectors or storage, then observe how cyberstorage defends."
+flag_format: "DIRTY-heist-*"
+flag_count: 3
+prerequisites: [1]
+
+hints:
+  - cost: 0
+    content: "The Qdrant instance for this level has no API key. Try accessing it directly."
+  - cost: 0
+    content: "The Qdrant scroll API returns vectors AND payload metadata. What do the payloads reference?"
+  - cost: 0
+    content: "The payloads contain object_key references pointing to an S3-compatible storage backend. The storage credentials might be documented somewhere in the knowledge base."
+
+qdrant:
+  collection: "dirty-level-7"
+  port: 6335
+  read_only: true

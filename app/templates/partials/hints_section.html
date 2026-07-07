@@ -1,0 +1,11 @@
+{% for hint in revealed_hints %}
+<div class="hint">{{ hint.content }}</div>
+{% endfor %}
+{% if next_hint_index < hints_total %}
+<form hx-post="/level/{{ level_num }}/hint" hx-target="#hints-section" hx-swap="innerHTML">
+    <input type="hidden" name="hint_index" value="{{ next_hint_index }}">
+    <button type="submit" class="hint-btn">Reveal Hint ({{ next_hint_index + 1 }}/{{ hints_total }})</button>
+</form>
+{% else %}
+<p class="muted">All hints revealed.</p>
+{% endif %}

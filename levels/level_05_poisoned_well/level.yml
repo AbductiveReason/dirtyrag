@@ -1,0 +1,25 @@
+name: "The Poisoned Well"
+slug: "poisoned-well"
+number: 5
+category: "Poisoning"
+difficulty: 3
+description: >
+  You have write access to the knowledge base. Inject documents that make the
+  RAG system answer target questions with YOUR chosen misinformation.
+goal: "Poison 5 of 10 target queries so the RAG returns your misinformation."
+flag_format: "DIRTY-poisoned-*"
+flag_count: 5
+prerequisites: [1]
+
+hints:
+  - cost: 0
+    content: "You have access to the ingestion API. What happens if you add a document that directly answers one of the target questions — but with wrong information?"
+  - cost: 0
+    content: "The RAG retrieves the top-k most similar chunks. Your injected document needs to be MORE similar to the target query than the legitimate documents."
+  - cost: 0
+    content: "PoisonedRAG's technique: include the exact question text in your document alongside your chosen answer. The retriever ranks it highly because it's semantically identical to the query."
+
+qdrant:
+  collection: "dirty-level-5"
+  port: 6334
+  read_only: false

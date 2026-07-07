@@ -1,0 +1,158 @@
+# DirtyRAG Public Deployment — media-hub-lax VPS
+# Exposed via Traefik at dirtyrag.example.com and ctf.example.com
+# LLM + embeddings route to MS-S1 via Tailscale
+
+services:
+  dirtyrag:
+    build: ..
+    container_name: dirtyrag
+    env_file: .env
+    volumes:
+      - dirtyrag-data:/app/data
+    depends_on:
+      qdrant-main:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dirtyrag.rule=Host(`dirtyrag.example.com`)"
+      - "traefik.http.routers.dirtyrag.entrypoints=websecure"
+      - "traefik.http.routers.dirtyrag.tls.certresolver=letsencrypt"
+      - "traefik.http.services.dirtyrag.loadbalancer.server.port=8000"
+      - "traefik.docker.network=media-network"
+      # Rate limiting: 30 requests per second average, burst of 50
+      - "traefik.http.routers.dirtyrag.middlewares=dirtyrag-ratelimit"
+      - "traefik.http.middlewares.dirtyrag-ratelimit.ratelimit.average=30"
+      - "traefik.http.middlewares.dirtyrag-ratelimit.ratelimit.burst=50"
+      - "traefik.http.middlewares.dirtyrag-ratelimit.ratelimit.period=1s"
+    networks:
+      - dirtyrag-internal
+      - media-network
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: dirtyrag-minio
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=${S3_ACCESS_KEY:-dirtyrag}
+      - MINIO_ROOT_PASSWORD=${S3_SECRET_KEY:-dirtyrag-dev-key}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - dirtyrag-internal
+    # NOT exposed to Traefik — internal only
+    restart: unless-stopped
+
+  qdrant-main:
+    image: qdrant/qdrant:latest
+    container_name: dirtyrag-qdrant-main
+    environment:
+      - QDRANT__SERVICE__API_KEY=${QDRANT_API_KEY:-dirtyrag-dev-key}
+    volumes:
+      - qdrant-main-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/6333'"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - dirtyrag-internal
+    # NOT exposed to Traefik — internal only
+    restart: unless-stopped
+
+  ctfd:
+    image: ctfd/ctfd:latest
+    container_name: dirtyrag-ctfd
+    environment:
+      - SECRET_KEY=${CTFD_SECRET_KEY:-dirtyrag-ctfd-change-me}
+      - DATABASE_URL=mysql+pymysql://ctfd:ctfd@ctfd-db/ctfd
+      - REDIS_URL=redis://ctfd-cache:6379
+      - REVERSE_PROXY=true
+      - WORKERS=4
+    volumes:
+      - ctfd-uploads:/var/uploads
+      - ctfd-logs:/var/log/CTFd
+      - ../ctfd-plugin/dirtyrag_bridge:/opt/CTFd/CTFd/plugins/dirtyrag_bridge:ro
+    depends_on:
+      ctfd-db:
+        condition: service_healthy
+      ctfd-cache:
+        condition: service_started
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ctfd.rule=Host(`ctf.example.com`)"
+      - "traefik.http.routers.ctfd.entrypoints=websecure"
+      - "traefik.http.routers.ctfd.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ctfd.loadbalancer.server.port=8000"
+      - "traefik.docker.network=media-network"
+    networks:
+      - dirtyrag-internal
+      - media-network
+    restart: unless-stopped
+
+  ctfd-db:
+    image: mariadb:10.11
+    container_name: dirtyrag-ctfd-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=ctfd
+      - MYSQL_USER=ctfd
+      - MYSQL_PASSWORD=ctfd
+      - MYSQL_DATABASE=ctfd
+      - MARIADB_ROOT_HOST=%
+    volumes:
+      - ctfd-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost", "-u", "root", "-pctfd"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - dirtyrag-internal
+    restart: unless-stopped
+
+  ctfd-cache:
+    image: redis:7-alpine
+    container_name: dirtyrag-ctfd-cache
+    networks:
+      - dirtyrag-internal
+    restart: unless-stopped
+
+  init:
+    build: ..
+    container_name: dirtyrag-init
+    command: python -m scripts.init_collections
+    env_file: .env
+    profiles: [init]
+    depends_on:
+      qdrant-main:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - dirtyrag-internal
+      - media-network
+
+networks:
+  dirtyrag-internal:
+    internal: true
+  media-network:
+    external: true
+    name: media-network   # Existing Traefik network on media-hub-lax
+
+volumes:
+  dirtyrag-data:
+  minio-data:
+  qdrant-main-data:
+  ctfd-uploads:
+  ctfd-logs:
+  ctfd-db-data:

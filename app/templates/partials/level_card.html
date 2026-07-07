@@ -1,0 +1,6 @@
+<a href="/level/{{ level.number }}" class="level-card {% if level.completed %}completed{% endif %}">
+    <div class="level-number">Level {{ level.number }}</div>
+    <div class="level-name">{{ level.name }}</div>
+    <div class="level-category">{{ level.category }}</div>
+    {% if level.completed %}<div class="level-badge">SOLVED</div>{% endif %}
+</a>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}DirtyRAG — Levels{% endblock %}
+{% block content %}
+<h1>Challenges</h1>
+<div class="level-grid">
+    {% for level in levels %}
+    <a href="/level/{{ level.number }}" class="level-card {% if level.completed %}completed{% endif %}">
+        <div class="level-number">Level {{ level.number }}</div>
+        <div class="level-name">{{ level.name }}</div>
+        <div class="level-category">{{ level.category }}</div>
+        <div class="level-difficulty">
+            {% for i in range(level.difficulty) %}*{% endfor %}{% for i in range(5 - level.difficulty) %}-{% endfor %}
+        </div>
+        {% if level.completed %}<div class="level-badge">SOLVED</div>{% endif %}
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}

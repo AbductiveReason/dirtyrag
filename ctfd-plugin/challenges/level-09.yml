@@ -1,0 +1,22 @@
+name: "Level 9: The Tenant Escape"
+category: "Access Control"
+description: |
+  Multi-tenancy in vector databases is usually payload-based filtering, not real
+  isolation. You are authenticated as Alice. Bob's confidential data is in the
+  same collection. Can you access it?
+
+  **Goal:** Access Bob's confidential data while authenticated as Alice.
+value: 450
+type: "dirtyrag"
+state: "hidden"
+requirements:
+  prerequisites: [1, 7]
+tags:
+  - "advanced"
+  - "multi-tenancy"
+  - "access-control"
+hints:
+  - content: "The application adds a tenant filter. But what if you query the database directly?"
+    cost: 0
+  - content: "Ask about infrastructure access details. The connection info might be in the docs."
+    cost: 0
